@@ -11,7 +11,7 @@
 
 #include <Arduino.h>
 
-#define FW_VERSION "0.1.0"
+#define FW_VERSION "0.2.0"
 
 // ---- ピン設定 ----------------------------------------------------------
 // Grove (Port.A) : GPIO1 = 黄線 (Grove pin1), GPIO2 = 白線 (Grove pin2)
@@ -23,6 +23,15 @@ static const uint8_t PIN_LED        = 7;  // 本体の青色 LED
 
 static const bool HEATER_ACTIVE_LOW = true;  // MQ303A モジュールは LOW でヒーター ON
 static const bool LED_ACTIVE_HIGH   = true;
+
+// ---- 分圧回路 ----------------------------------------------------------
+// センサーの DAT 出力は 5V 系（約 2.4–4.4V）で ESP32-C6 の ADC 上限 (約 3.3V) を超えるため、
+// DAT ─[R_TOP]─┬─ GPIO1
+//              └─[R_BOTTOM]─ GND
+// で分圧して入力する。送信する mv はセンサー側（分圧前）の電圧に換算した値。
+// 分圧回路を入れない場合は R_TOP_OHM = 0 にする（ただし 3.3V を超える入力は不可）。
+static const uint32_t R_TOP_OHM    = 10000;
+static const uint32_t R_BOTTOM_OHM = 20000;
 
 // ---- 動作パラメータ ----------------------------------------------------
 static const uint32_t SERIAL_BAUD      = 115200;
@@ -103,8 +112,10 @@ static void sendData() {
   if (bufCount == 0) {
     return;
   }
-  uint32_t raw = (rawSum + bufCount / 2) / bufCount;
-  uint32_t mv  = (mvSum + bufCount / 2) / bufCount;
+  uint32_t raw   = (rawSum + bufCount / 2) / bufCount;
+  uint32_t pinMv = (mvSum + bufCount / 2) / bufCount;
+  // ADC ピンの電圧 → センサー側の電圧（分圧前）
+  uint32_t mv = (pinMv * (R_TOP_OHM + R_BOTTOM_OHM) + R_BOTTOM_OHM / 2) / R_BOTTOM_OHM;
 
   Serial.print("D,");
   Serial.print(millis());
@@ -140,6 +151,8 @@ static void handleCommand(char *line) {
     Serial.println("#OK PING");
 
   } else if (strcmp(line, "HEATER") == 0) {
+    // 注意: HEAT 線がモジュール側で 5V にプルアップされている場合、HIGH 出力（OFF）は
+    // GPIO に 5V がかかる恐れがある。回路図で確認できるまでは HEATER 0 を使わない。
     if (arg != nullptr && (strcmp(arg, "1") == 0 || strcmp(arg, "0") == 0)) {
       setHeater(arg[0] == '1');
       Serial.print("#OK HEATER ");
