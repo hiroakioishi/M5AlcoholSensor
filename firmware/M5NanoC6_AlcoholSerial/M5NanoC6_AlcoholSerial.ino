@@ -14,7 +14,8 @@
 #define FW_VERSION "0.2.0"
 
 // ---- ピン設定 ----------------------------------------------------------
-// Grove (Port.A) : GPIO1 = 黄線 (Grove pin1), GPIO2 = 白線 (Grove pin2)
+// Grove (PORT.CUSTOM) : GND / 5V / G2 / G1（M5 公式の配色では G2 = 黄、G1 = 白）
+// Seeed の Grove ピン番号では pin1 = G1, pin2 = G2（5V の隣が pin2）。線の色はメーカーで呼び方が違うので位置で判断する。
 // Grove - Alcohol Sensor は pin1 = OUT(アナログ), pin2 = HEAT(ヒーター制御) の想定。
 // 実機で値が取れない場合は OUT/HEAT を入れ替えて確認すること。
 static const uint8_t PIN_SENSOR_OUT = 1;
