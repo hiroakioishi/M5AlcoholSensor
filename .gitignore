@@ -13,7 +13,6 @@ config.json
 records/
 
 # Firmware
-secrets.h
 .pio/
 firmware/**/build/
 

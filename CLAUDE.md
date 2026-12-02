@@ -4,8 +4,8 @@
 
 ## プロジェクト概要
 
-Grove - Alcohol Sensor (MQ303A) と M5NanoC6 で酒気を計測し、OSC で PC に送信。
-Python の GUI アプリで受信・グラフ表示・閾値判定（酒気帯び判定）・記録・OSC 再送信を行う。
+Grove - Alcohol Sensor (MQ303A) と M5NanoC6 で酒気を計測し、**USB シリアル**で PC に送信（Wi-Fi は使わない）。
+Python の GUI アプリで受信・グラフ表示・閾値判定（酒気帯び判定）・記録を行い、**OSC で外部アプリへ送信**する。
 
 - 仕様: [notes/仕様.md](notes/仕様.md)
 - 進捗: [notes/進捗.md](notes/進捗.md)
@@ -16,15 +16,16 @@ Python の GUI アプリで受信・グラフ表示・閾値判定（酒気帯�
 - 作業を始める前に `notes/仕様.md` と `notes/進捗.md` を読む。
 - 作業が一区切りついたら `notes/進捗.md` のチェックボックスと作業ログ（日付つき、新しいものを上）を更新する。
 - 仕様を変更・確定したら `notes/仕様.md` を更新する（特に「未確定事項」）。
-- OSC アドレスを追加・変更したら、ファームウェアとアプリの両方と仕様書の表を揃える。
-- Git: 意味のある単位でコミットする。`secrets.h`・`config.json`・`records/` はコミットしない。
+- シリアルプロトコルを変更したら、ファームウェア・アプリ（`protocol.py`）・仕様書の表を揃える。
+- OSC アドレスを追加・変更したら、アプリと仕様書の表を揃える。
+- Git: 意味のある単位でコミットする。`config.json`・`records/` はコミットしない。
 
 ## 構成
 
 | ディレクトリ | 内容 |
 |---|---|
 | `firmware/` | M5NanoC6 用ファームウェア（Arduino / M5Unified） |
-| `app/` | Python GUI アプリ（PySide6 + pyqtgraph + python-osc） |
+| `app/` | Python GUI アプリ（PySide6 + pyqtgraph + pyserial + python-osc） |
 | `tests/` | pytest によるテスト |
 | `notes/` | 仕様・進捗 |
 | `records/` | 記録した CSV / PNG（Git 管理外） |
@@ -32,9 +33,10 @@ Python の GUI アプリで受信・グラフ表示・閾値判定（酒気帯�
 ## 設計方針
 
 - 閾値判定・記録・設定などのロジックは GUI から分離し、GUI 無しでテストできるようにする。
-- OSC 受信は別スレッドで行い、GUI へは Qt シグナル経由で渡す（GUI スレッド以外からウィジェットを触らない）。
+- シリアル受信は別スレッドで行い、GUI へは Qt シグナル経由で渡す（GUI スレッド以外からウィジェットを触らない）。
+- シリアル行のパースは `protocol.py` に純粋関数として置き、テストする。パースできない行は無視する。
 - デバイスが無くても動作確認できるよう、デモモード（ダミー値生成）を用意する。
-- 予熱中（`/alcohol/status` が `warmup`）は判定しない。
+- 予熱中（status が `warmup`）や未接続の間は判定しない。
 
 ## よく使うコマンド（Windows / PowerShell）
 
@@ -52,13 +54,12 @@ python app/main.py --demo   # デバイス無しで起動
 pytest
 ```
 
-## 既定ポート
+## 既定の通信設定
 
-| 方向 | ポート |
-|---|---|
-| デバイス → PC | 9000 |
-| PC → デバイス | 9001 |
-| PC → 外部アプリ | 9100 |
+| 区間 | 方式 | 既定値 |
+|---|---|---|
+| M5NanoC6 ⇔ PC | USB シリアル | 115200bps、1 行 1 メッセージ（`D,<millis>,<raw>,<mv>,<status>`） |
+| PC → 外部アプリ | OSC (UDP) | `127.0.0.1:9000` |
 
 ## 注意
 
