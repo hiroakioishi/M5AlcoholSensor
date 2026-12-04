@@ -192,3 +192,7 @@ M5AlcoholSensor/
 ```powershell
 .\.venv\Scripts\python -m pytest
 ```
+
+## ライセンス
+
+[MIT License](LICENSE)
