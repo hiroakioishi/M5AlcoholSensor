@@ -11,23 +11,27 @@
 
 #include <Arduino.h>
 
-#define FW_VERSION "0.2.0"
+#define FW_VERSION "0.3.0"
 
 // ---- ピン設定 ----------------------------------------------------------
-// Grove (PORT.CUSTOM) : GND / 5V / G2 / G1（M5 公式の配色では G2 = 黄、G1 = 白）
-// Seeed の Grove ピン番号では pin1 = G1, pin2 = G2（5V の隣が pin2）。線の色はメーカーで呼び方が違うので位置で判断する。
-// Grove - Alcohol Sensor は pin1 = OUT(アナログ), pin2 = HEAT(ヒーター制御) の想定。
-// 実機で値が取れない場合は OUT/HEAT を入れ替えて確認すること。
+// 配線は docs/wiring.svg を参照。
+//   センサー  GND / VCC / SCL / DAT
+//   NanoC6    G1  / G2  / 5V  / GND   （Grove 直結なら DAT ↔ G1、SCL ↔ G2）
+// DAT は分圧して G1 へ。SCL（ヒーター制御）は GND に直結してヒーター常時 ON とし、G2 は使わない。
 static const uint8_t PIN_SENSOR_OUT = 1;
 static const uint8_t PIN_HEATER     = 2;
 static const uint8_t PIN_LED        = 7;  // 本体の青色 LED
+
+// SCL を G2 につないでソフトからヒーターを制御する場合のみ true。
+// SCL がモジュール側で 5V にプルアップされていると G2 に 5V がかかるため、回路を確認してから使う。
+static const bool USE_HEATER_CONTROL = false;
 
 static const bool HEATER_ACTIVE_LOW = true;  // MQ303A モジュールは LOW でヒーター ON
 static const bool LED_ACTIVE_HIGH   = true;
 
 // ---- 分圧回路 ----------------------------------------------------------
 // センサーの DAT 出力は 5V 系（約 2.4–4.4V）で ESP32-C6 の ADC 上限 (約 3.3V) を超えるため、
-// DAT ─[R_TOP]─┬─ GPIO1
+// DAT ─[R_TOP]─┬─ G1
 //              └─[R_BOTTOM]─ GND
 // で分圧して入力する。送信する mv はセンサー側（分圧前）の電圧に換算した値。
 // 分圧回路を入れない場合は R_TOP_OHM = 0 にする（ただし 3.3V を超える入力は不可）。
@@ -70,7 +74,9 @@ static void setHeater(bool on) {
   if (on) {
     heaterOnAtMs = millis();
   }
-  digitalWrite(PIN_HEATER, (on != HEATER_ACTIVE_LOW) ? HIGH : LOW);
+  if (USE_HEATER_CONTROL) {
+    digitalWrite(PIN_HEATER, (on != HEATER_ACTIVE_LOW) ? HIGH : LOW);
+  }
 }
 
 static bool isReady() {
@@ -152,9 +158,9 @@ static void handleCommand(char *line) {
     Serial.println("#OK PING");
 
   } else if (strcmp(line, "HEATER") == 0) {
-    // 注意: HEAT 線がモジュール側で 5V にプルアップされている場合、HIGH 出力（OFF）は
-    // GPIO に 5V がかかる恐れがある。回路図で確認できるまでは HEATER 0 を使わない。
-    if (arg != nullptr && (strcmp(arg, "1") == 0 || strcmp(arg, "0") == 0)) {
+    if (!USE_HEATER_CONTROL) {
+      Serial.println("#ERR heater control disabled");
+    } else if (arg != nullptr && (strcmp(arg, "1") == 0 || strcmp(arg, "0") == 0)) {
       setHeater(arg[0] == '1');
       Serial.print("#OK HEATER ");
       Serial.println(heaterOn ? 1 : 0);
@@ -214,7 +220,9 @@ void setup() {
   pinMode(PIN_LED, OUTPUT);
   setLed(false);
 
-  pinMode(PIN_HEATER, OUTPUT);
+  if (USE_HEATER_CONTROL) {
+    pinMode(PIN_HEATER, OUTPUT);
+  }
   analogReadResolution(12);
   analogSetPinAttenuation(PIN_SENSOR_OUT, ADC_11db);  // 約 0–3.3V
 

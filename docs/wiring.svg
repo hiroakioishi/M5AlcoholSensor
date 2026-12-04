@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 500" font-family="'Segoe UI', 'Yu Gothic UI', 'Hiragino Sans', sans-serif">
+  <style>
+    :root { --bg:#ffffff; --fg:#1f2328; --muted:#59636e; --box:#f6f8fa; --edge:#8c959f; --gnd:#1f2328; --vcc:#cf222e; --sig:#0969da; --heat:#1a7f37; --res:#ffffff; }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg:#0d1117; --fg:#e6edf3; --muted:#9198a1; --box:#161b22; --edge:#3d444d; --gnd:#e6edf3; --vcc:#ff7b72; --sig:#58a6ff; --heat:#3fb950; --res:#0d1117; }
+    }
+    .bg { fill: var(--bg); }
+    .box { fill: var(--box); stroke: var(--edge); stroke-width: 1.5; }
+    .t { fill: var(--fg); font-size: 14px; }
+    .title { fill: var(--fg); font-size: 15px; font-weight: 600; }
+    .small { fill: var(--muted); font-size: 12px; }
+    .pin { fill: var(--fg); font-size: 14px; font-weight: 600; }
+    .w { fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+    .gnd { stroke: var(--gnd); }
+    .vcc { stroke: var(--vcc); }
+    .sig { stroke: var(--sig); }
+    .heat { stroke: var(--heat); }
+    .res { fill: var(--res); stroke: var(--fg); stroke-width: 2; }
+    .dot { fill: var(--sig); }
+    .pad { fill: var(--edge); }
+  </style>
+
+  <rect class="bg" width="780" height="500"/>
+
+  <!-- センサー -->
+  <rect class="box" x="30" y="50" width="190" height="290" rx="8"/>
+  <text class="title" x="125" y="80" text-anchor="middle">Grove - Alcohol Sensor</text>
+  <text class="small" x="125" y="98" text-anchor="middle">MQ303A / 5V 動作</text>
+  <rect class="pad" x="212" y="112" width="16" height="16" rx="3"/>
+  <rect class="pad" x="212" y="162" width="16" height="16" rx="3"/>
+  <rect class="pad" x="212" y="212" width="16" height="16" rx="3"/>
+  <rect class="pad" x="212" y="262" width="16" height="16" rx="3"/>
+  <text class="pin" x="200" y="125" text-anchor="end">GND</text>
+  <text class="pin" x="200" y="175" text-anchor="end">VCC</text>
+  <text class="pin" x="200" y="225" text-anchor="end">SCL</text>
+  <text class="small" x="200" y="242" text-anchor="end">ヒーター制御 (LOW=ON)</text>
+  <text class="pin" x="200" y="275" text-anchor="end">DAT</text>
+  <text class="small" x="200" y="292" text-anchor="end">出力 約2.4〜4.4V</text>
+
+  <!-- M5NanoC6 -->
+  <rect class="box" x="580" y="50" width="170" height="290" rx="8"/>
+  <text class="title" x="665" y="80" text-anchor="middle">M5NanoC6</text>
+  <text class="small" x="665" y="98" text-anchor="middle">Grove ポート</text>
+  <rect class="pad" x="572" y="112" width="16" height="16" rx="3"/>
+  <rect class="pad" x="572" y="162" width="16" height="16" rx="3"/>
+  <rect class="pad" x="572" y="212" width="16" height="16" rx="3"/>
+  <rect class="pad" x="572" y="262" width="16" height="16" rx="3"/>
+  <text class="pin" x="600" y="125">GND</text>
+  <text class="pin" x="600" y="175">5V</text>
+  <text class="pin" x="600" y="225">G2</text>
+  <text class="small" x="630" y="225">未接続</text>
+  <text class="pin" x="600" y="275">G1</text>
+  <text class="small" x="626" y="275">ADC 入力</text>
+
+  <!-- GND -->
+  <path class="w gnd" d="M228 120 H572"/>
+  <!-- VCC -->
+  <path class="w vcc" d="M228 170 H572"/>
+
+  <!-- SCL → GND（ヒーター常時 ON）-->
+  <path class="w heat" d="M228 220 H290 V232"/>
+  <path class="w gnd" d="M276 232 H304 M281 239 H299 M286 246 H294"/>
+  <text class="small" x="300" y="214">GND へ直結（ヒーター常時 ON）</text>
+
+  <!-- G2: 未接続 -->
+  <path class="w" d="M572 220 H556" stroke="var(--edge)"/>
+  <path d="M550 214 l12 12 M562 214 l-12 12" stroke="var(--edge)" stroke-width="2.5" stroke-linecap="round"/>
+
+  <!-- DAT → 10kΩ → G1 -->
+  <path class="w sig" d="M228 270 H340"/>
+  <rect class="res" x="340" y="259" width="64" height="22" rx="3"/>
+  <text class="t" x="372" y="252" text-anchor="middle">10kΩ</text>
+  <path class="w sig" d="M404 270 H572"/>
+  <circle class="dot" cx="480" cy="270" r="5"/>
+
+  <!-- 分圧点 → 20kΩ → GND -->
+  <path class="w sig" d="M480 270 V300"/>
+  <rect class="res" x="469" y="300" width="22" height="64" rx="3"/>
+  <text class="t" x="500" y="337">20kΩ</text>
+  <path class="w gnd" d="M480 364 V392"/>
+  <path class="w gnd" d="M462 392 H498 M468 400 H492 M474 408 H486"/>
+  <text class="small" x="506" y="404">M5NanoC6 の GND</text>
+
+  <!-- 注記 -->
+  <text class="small" x="30" y="482">分圧比 2/3：DAT 5V → G1 約3.3V（DAT 4.4V → 約2.9V）。G1 に 3.3V を超える電圧を入れない。</text>
+  <text class="small" x="30" y="446">接地記号（⏚）はすべて M5NanoC6 の GND につなぐ。線の色は図の見やすさのためのもの。</text>
+  <text class="small" x="30" y="464">ピンの並び：センサー GND / VCC / SCL / DAT、M5NanoC6 G1 / G2 / 5V / GND。</text>
+</svg>
