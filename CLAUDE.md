@@ -37,21 +37,25 @@ Python の GUI アプリで受信・グラフ表示・閾値判定（酒気帯�
 - シリアル行のパースは `protocol.py` に純粋関数として置き、テストする。パースできない行は無視する。
 - デバイスが無くても動作確認できるよう、デモモード（ダミー値生成）を用意する。
 - 予熱中（status が `warmup`）や未接続の間は判定しない。
+- シリアルポートは DTR/RTS を下げたまま開く（既定のまま開閉すると M5NanoC6 がリセットされ予熱がやり直しになる）。
+- MQ303A は酒気で電圧が**下がる**。正規化は反転が既定。
 
 ## よく使うコマンド（Windows / PowerShell）
 
 ```powershell
 # 仮想環境
 python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install -r app/requirements.txt
+.\.venv\Scripts\python -m pip install -r app/requirements.txt
 
 # アプリ起動
-python app/main.py
-python app/main.py --demo   # デバイス無しで起動
+.\.venv\Scripts\python app/main.py
+.\.venv\Scripts\python app/main.py --demo   # デバイス無しで起動
 
-# テスト
-pytest
+# テスト（pytest.ini で app/ を import パスに追加済み）
+.\.venv\Scripts\python -m pytest
+
+# ファームウェア書き込み（COM は arduino-cli board list で確認）
+arduino-cli compile --upload -p COM16 -b m5stack:esp32:m5stack_nano_c6:CDCOnBoot=cdc firmware/M5NanoC6_AlcoholSerial
 ```
 
 ## 既定の通信設定
